@@ -173,6 +173,36 @@ Nothing in this repository is a working server configuration, on purpose.
 An operator generates their own set with `encoder.exe`. `pack.properties` is a private
 key: it goes to the server and nowhere else.
 
+### `config.ini` `[aux]` 設定項說明（登入器設定參考）
+
+| 設定項 (`config.ini`) | 中文說明 | 建議值（本機多開 / `L1JGO-Whale`） |
+| --- | --- | --- |
+| `packet_encrypt` | 額外封包加密（伺服器使用原生加密時維持關閉） | `false` |
+| `move_packet_no_encrypt` | 移動封包不加密（僅在 `packet_encrypt=true` 時有效） | `false` |
+| `anti_cheat_basic` | 基礎防外掛 | `false` |
+| `anti_cheat_advanced` | 進階防外掛（未實作，固定 `false`） | `false` |
+| `transform_file` | 啟用自訂變身檔 | `true` |
+| `transform_file_name` | 自訂變身檔名稱（不含 `.pak`，留白則與客戶端執行檔同名） | `WhaleLocal`（依實際 `.pak` 檔名填寫） |
+| `multi_instance` | 允許多開 | `true` |
+| `multi_instance_limit` | 多開上限（`0` = 不限制） | `0` |
+| `hp_mp_limit_enabled` | 血魔突破上限（HP/MP 擴成 32 位元） | `true` |
+| `ac_mr_limit_enabled` | AC／MR 突破上限（防禦／魔防擴為完整整數） | `false` |
+| `inventory_limit_enabled` | 啟用背包上限修補 | `true` |
+| `inventory_limit_value` | 背包顯示上限數量 | `255` |
+| `equip_ui_enabled` | 裝備欄位 7.6（裝備視窗從 19 格擴到 25 格） | `false` |
+| `img_limit_enabled` | 啟用 IMG 圖素上限修補 | `true` |
+| `img_limit_value` | IMG 圖素資源載入上限 | `50000` |
+| `text_encoding` | 客戶端文字編碼（`big5` = 繁體中文 MS950） | `big5` |
+| `dynamic_dialog_enabled` | 動態對話檔（由伺服器直接送 NPC 對話內容） | `true` |
+| `lhx_aux_enabled` | 內建喝水輔助程式（進遊戲按 `HOME` 啟動） | `false` |
+| `pickup_toast_enabled` | 撿取道具提示（左下角拾取通知） | `false` |
+| `exp_drift_enabled` | 金幣／經驗值提示（擊殺浮動文字） | `false` |
+| `internal_bot_enabled` | 開啟自動狩獵頁面（需 `lhx_aux_enabled=true` 才會顯示） | `false` |
+| `dynamic_icon_enabled` | 動態道具圖（自訂 PNG 動畫 `.pak`） | `false` |
+| `dynamic_icon_pak_name` | 動態道具圖 `.pak` 檔名 | `123` |
+
+> **排錯提醒**：若從舊版設定檔（如 `config.ini.1212`）重新用 `encoder.exe` 產生設定，請確認 `transform_file_name` 有對上客戶端目錄裡的 `.pak` 檔名；其餘輔助與 UI 修補（`lhx_aux_enabled`、`equip_ui_enabled`、`pickup_toast_enabled`、`exp_drift_enabled`）建議一次開一項測試。
+
 ## Verify
 
 ```bash
