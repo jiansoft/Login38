@@ -85,9 +85,21 @@ public static class MorphTableFile
     }
 
     /// <summary>
+    /// Whether the operator asked for a table: by the switch, or by naming one.
+    /// </summary>
+    /// <remarks>
+    /// A name with the switch off used to load a package and silently ignore a text file.
+    /// The player then met the missing table as a crash in a fight.
+    /// </remarks>
+    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="chosen">The table the operator picked by name, if they did.</param>
+    public static bool IsRequested(bool requested, string? chosen) =>
+        requested || !string.IsNullOrWhiteSpace(chosen);
+
+    /// <summary>
     /// Whether to hook the client's morph loading at all.
     /// </summary>
-    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="requested">Whether the operator asked for one; see <see cref="IsRequested"/>.</param>
     /// <param name="source">What <see cref="Locate"/> found.</param>
     /// <remarks>
     /// A published package turns the feature on by itself. An operator who has gone to the
@@ -116,14 +128,12 @@ public static class MorphTableFile
     public static string? FindMissing(
         string gameDirectory, string executableName, bool requested, string? chosen)
     {
-        var named = !string.IsNullOrWhiteSpace(chosen);
-
-        if ((!requested && !named) || Locate(gameDirectory, executableName, chosen) is not null)
+        if (!IsRequested(requested, chosen) || Locate(gameDirectory, executableName, chosen) is not null)
         {
             return null;
         }
 
-        return Path.GetFileNameWithoutExtension(named ? chosen?.Trim() : executableName);
+        return Path.GetFileNameWithoutExtension(string.IsNullOrWhiteSpace(chosen) ? executableName : chosen.Trim());
     }
 
     /// <summary>

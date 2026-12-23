@@ -55,7 +55,7 @@ pwsh -File build/publish.ps1 -Zip
 | `InventoryLimitPatch` | 修正背包視窗顯示的物品數量上限 |
 | `EquipmentSlotsPatch` | 裝備視窗從 19 格擴到 25 格 |
 | `ImageLimitPatch` | 提高客戶端能載入的 `img` 圖素資源數量上限 |
-| `PngLimitPatch` | 擴大客戶端固定大小的 PNG surface 池 |
+| `PngLimitPatch` | 讓客戶端能用編號 1564 以後的 PNG 圖片,最多到 100,000 |
 | `ItemDescriptionLengthPatch` | 讓過長的物品說明不再讓客戶端當掉 |
 | `ItemDescriptionColourPatch` | 讓物品說明裡的顏色碼生效 |
 | `LongItemStatusPatch` | 教客戶端一種能帶超過 255 位元組物品說明的封包 |
