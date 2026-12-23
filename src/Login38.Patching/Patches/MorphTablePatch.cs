@@ -98,7 +98,7 @@ public sealed class MorphTablePatch : IGamePatch
 
         _source = MorphTableFile.Locate(context.GameDirectory, GameAddresses.ExecutableName, chosen);
 
-        if (!MorphTableFile.ShouldHook(context.Aux.TransformFile, _source))
+        if (!MorphTableFile.ShouldHook(MorphTableFile.IsRequested(context.Aux.TransformFile, chosen), _source))
         {
             // Said out loud when a name was asked for, because the operator picked one and
             // a silent nothing looks the same as the feature being switched off.

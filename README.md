@@ -62,7 +62,7 @@ phase as the client unpacks and starts.
 | `InventoryLimitPatch` | Corrects the item count the inventory window prints against |
 | `EquipmentSlotsPatch` | Extends the equipment window from 19 slots to 25 |
 | `ImageLimitPatch` | Raises the ceiling on how many `img` sprite resources the client will load |
-| `PngLimitPatch` | Widens the client's fixed pool of PNG surfaces |
+| `PngLimitPatch` | Serves PNG images past the 1564 the client was built with, up to 100,000 |
 | `ItemDescriptionLengthPatch` | Stops long item descriptions from crashing the client |
 | `ItemDescriptionColourPatch` | Makes colour codes work in item descriptions |
 | `LongItemStatusPatch` | Teaches the client a packet that can carry an item description longer than 255 bytes |

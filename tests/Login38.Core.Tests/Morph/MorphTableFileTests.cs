@@ -124,6 +124,19 @@ public sealed class MorphTableFileTests : IDisposable
         MorphTableFile.FindMissing(_directory, Executable, requested: true, chosen: "other").ShouldBe("other");
     }
 
+    // Naming a text table without the switch used to load nothing and say nothing.
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(false, " ", false)]
+    [InlineData(true, null, true)]
+    [InlineData(false, "WhaleLocal", true)]
+    public void NamingATableCountsAsAskingForIt(bool requested, string? chosen, bool asked)
+    {
+        MorphTableFile.IsRequested(requested, chosen).ShouldBe(asked);
+        MorphTableFile.ShouldHook(MorphTableFile.IsRequested(requested, chosen), new MorphTableSource("x.txt", IsPackage: false))
+            .ShouldBe(asked);
+    }
+
     // An operator with more than one table names the one they want. The reference had a
     // dropdown of them and saved the choice nowhere, so it always loaded the same file.
     [Fact]
