@@ -108,6 +108,14 @@
                             Message="{Binding Error}"
                             IsOpen="{Binding Error, Converter={StaticResource StringPresent}, Mode=OneWay}" />
 
+                <ui:InfoBar DockPanel.Dock="Bottom"
+                            Margin="0,10,0,0"
+                            Severity="Warning"
+                            IsClosable="False"
+                            Title="缺少變身檔"
+                            Message="{Binding Warning}"
+                            IsOpen="{Binding Warning, Converter={StaticResource StringPresent}, Mode=OneWay}" />
+
                 <!--
                     The list and its rows are the library's own, not the framework's. A
                     framework ListViewItem's default style lives in the theme dictionary,

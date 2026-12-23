@@ -103,6 +103,27 @@ public sealed class MorphTableFileTests : IDisposable
     public void DoesNothingWithNoTableAtAll() =>
         MorphTableFile.ShouldHook(requested: true, null).ShouldBeFalse();
 
+    // What the launcher warns the player about. A client missing the table its server
+    // expects crashes in the middle of a fight, so the missing file has to be said.
+    [Theory]
+    [InlineData(false, null, null)]
+    [InlineData(false, "  ", null)]
+    [InlineData(true, null, "TW13081901")]
+    [InlineData(true, "", "TW13081901")]
+    [InlineData(true, " WhaleLocal.pak ", "WhaleLocal")]
+    [InlineData(false, "WhaleLocal", "WhaleLocal")]
+    public void NamesTheTableThatWasAskedForAndIsNotThere(bool requested, string? chosen, string? missing) =>
+        MorphTableFile.FindMissing(_directory, Executable, requested, chosen).ShouldBe(missing);
+
+    [Fact]
+    public void MissesNothingWhenTheTableIsThere()
+    {
+        File.WriteAllBytes(Package, MorphPackage.Encrypt("1234\tcloak\n"u8));
+
+        MorphTableFile.FindMissing(_directory, Executable, requested: true, chosen: null).ShouldBeNull();
+        MorphTableFile.FindMissing(_directory, Executable, requested: true, chosen: "other").ShouldBe("other");
+    }
+
     // An operator with more than one table names the one they want. The reference had a
     // dropdown of them and saved the choice nowhere, so it always loaded the same file.
     [Fact]

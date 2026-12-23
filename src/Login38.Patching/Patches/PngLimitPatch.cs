@@ -11,14 +11,23 @@ namespace Login38.Patching.Patches;
 /// The surface manager pre-allocates its whole pool during startup: one array of 1564
 /// pointers, then a loop that constructs a surface into every slot. Three constants
 /// describe that pool — the allocation size, the construction loop's bound and the
-/// teardown loop's bound — and all three have to agree. Servers that add art run out of
-/// slots long before they run out of anything else.
+/// teardown loop's bound. Servers that add art run out of slots long before they run out
+/// of anything else.
 /// </para>
 /// <para>
 /// The construction loop runs from the CRT's initialiser list, so this only works inside
 /// the same narrow window as the protection bypass: after decryption, before the client's
-/// own startup gets that far. Later is not a smaller effect, it is a client that walks
-/// off the end of an array it already sized.
+/// own startup gets that far. Later, the client has already built its 1564 surfaces and
+/// the edit has no effect.
+/// </para>
+/// <para>
+/// <b>The teardown loop is left at 1564, deliberately.</b> It runs once, when the client
+/// exits, and it is reached whether or not the pool was widened in time. Widened over a
+/// pool that had already been built, it read past the end of the array and called through
+/// whatever was there: seven crash dumps out of seven stopped at index 1564, and the
+/// player saw the game crash on every exit. Left alone it is always inside the array. If
+/// the pool was widened, the surfaces past 1564 are not destroyed one by one, and the
+/// process ending a moment later reclaims them.
 /// </para>
 /// </remarks>
 public sealed class PngLimitPatch : IGamePatch
@@ -65,7 +74,7 @@ public sealed class PngLimitPatch : IGamePatch
         var originalAllocation = BitConverter.GetBytes(OriginalLimit * BytesPerSlot);
 
         // The allocation goes first, so a client that dies part-way through is left with
-        // an array bigger than the loops that walk it rather than smaller.
+        // an array bigger than the loop that fills it rather than smaller.
         var sites = new[]
         {
             // push size / call malloc / add esp, 4
@@ -75,10 +84,6 @@ public sealed class PngLimitPatch : IGamePatch
             // mov [ebp-0x10], edx / cmp [ebp-0x10], limit / jge
             Rewrite(context, "89 55 F0 81 7D F0 {0} 7D",
                 "the surface construction loop", 6, originalLimit, limit),
-
-            // mov [ebp-4], ecx / cmp [ebp-4], limit / jge
-            Rewrite(context, "89 4D FC 81 7D FC {0} 7D",
-                "the surface teardown loop", 6, originalLimit, limit),
         };
 
         var effective = sites.Count(s => s.Effective);
@@ -88,8 +93,8 @@ public sealed class PngLimitPatch : IGamePatch
         if (effective != sites.Length)
         {
             throw new GameProcessException(
-                $"Only {effective} of {sites.Length} PNG pool sites could be patched; the constants " +
-                "have to move together, so a partial result is worse than none.");
+                $"Only {effective} of {sites.Length} PNG pool sites could be patched; the allocation " +
+                "and the loop that fills it have to move together.");
         }
 
         _logger.LogInformation(

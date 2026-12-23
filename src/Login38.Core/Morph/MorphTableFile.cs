@@ -99,6 +99,34 @@ public static class MorphTableFile
         source is { } found && (requested || found.IsPackage);
 
     /// <summary>
+    /// The table the operator asked for and the game directory does not have, or null when
+    /// nothing is missing.
+    /// </summary>
+    /// <param name="gameDirectory">Where the client lives.</param>
+    /// <param name="executableName">The client's file name, extension and all.</param>
+    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="chosen">The table the operator picked by name, if they did.</param>
+    /// <remarks>
+    /// Naming a table counts as asking for one, whatever the switch says. A client running
+    /// without a table its server expects does not degrade: it reads past the end of its
+    /// own sprite table on the first id it does not know, which is a crash in the middle of
+    /// a fight with nothing on screen to connect it to a missing file.
+    /// </remarks>
+    /// <returns>The name without an extension, the way the operator wrote it.</returns>
+    public static string? FindMissing(
+        string gameDirectory, string executableName, bool requested, string? chosen)
+    {
+        var named = !string.IsNullOrWhiteSpace(chosen);
+
+        if ((!requested && !named) || Locate(gameDirectory, executableName, chosen) is not null)
+        {
+            return null;
+        }
+
+        return Path.GetFileNameWithoutExtension(named ? chosen?.Trim() : executableName);
+    }
+
+    /// <summary>
     /// Reads a table and, unless asked not to, folds run cycles into it.
     /// </summary>
     /// <param name="source">What <see cref="Locate"/> found.</param>

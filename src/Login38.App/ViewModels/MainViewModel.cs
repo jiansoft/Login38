@@ -4,9 +4,12 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Login38.App.Services;
+using Login38.Core;
 using Login38.Core.Configuration;
+using Login38.Core.Morph;
 using Login38.Core.Servers;
 using Login38.Patching;
+using Login38.Patching.Patches;
 using Microsoft.Extensions.Logging;
 
 namespace Login38.App.ViewModels;
@@ -91,6 +94,16 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string? _error;
 
+    /// <summary>
+    /// Set when the game will start but the player should know something first.
+    /// </summary>
+    /// <remarks>
+    /// Raised when the list is read rather than at launch: the window withdraws the moment
+    /// a game is up, so anything first said then is never seen.
+    /// </remarks>
+    [ObservableProperty]
+    private string? _warning;
+
     /// <summary>Whether a game started by this launcher is running.</summary>
     [ObservableProperty]
     private bool _isGameRunning;
@@ -120,6 +133,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         Error = null;
+        Warning = null;
         Status = "正在讀取伺服器列表…";
 
         try
@@ -152,8 +166,32 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SupportUrl));
 
         Status = Servers.Count == 0 ? "目前沒有開放的伺服器。" : string.Empty;
+        Warning = DescribeMissingMorphTable();
 
         await RefreshAvailabilityAsync(cancellationToken);
+    }
+
+    /// <summary>What to tell the player when the server's morph table is not there.</summary>
+    private string? DescribeMissingMorphTable()
+    {
+        if (EnvironmentSwitch.IsEnabled(MorphTablePatch.DisableVariable))
+        {
+            return null;
+        }
+
+        var missing = MorphTableFile.FindMissing(
+            _catalog.Directory, GameLaunchService.GameExecutable,
+            _list.Aux.TransformFile, _list.Aux.TransformFileName);
+
+        if (missing is null)
+        {
+            return null;
+        }
+
+        _logger.LogWarning("Morph table {Name} is missing from {Directory}", missing, _catalog.Directory);
+
+        return $"找不到變身檔「{missing}」（.pak 或 .txt），或檔案無法使用。" +
+            "進遊戲後打怪或變身可能會閃退，請重新下載完整的遊戲檔案，或聯絡伺服器營運者。";
     }
 
     /// <summary>Checks every offered server, all at once.</summary>
