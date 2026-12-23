@@ -41,7 +41,7 @@ public sealed class PngLimitPatchTests
     }
 
     [Fact]
-    public void WidensAllThreeConstants()
+    public void WidensTheAllocationAndTheLoopThatFillsIt()
     {
         if (!SyntheticClient.Supported)
         {
@@ -54,7 +54,24 @@ public sealed class PngLimitPatchTests
 
         client.Read(AllocationAt + 1, 4).ShouldBe(BitConverter.GetBytes(TargetAllocation));
         client.Read(ConstructionAt + 6, 4).ShouldBe(BitConverter.GetBytes(TargetLimit));
-        client.Read(TeardownAt + 6, 4).ShouldBe(BitConverter.GetBytes(TargetLimit));
+    }
+
+    // The teardown loop runs on every exit, including the ones where the client had built
+    // its original 1564 surfaces before this patch landed. Widened, it walked off the end
+    // of that array and the game crashed as it closed.
+    [Fact]
+    public void LeavesTheTeardownLoopAtTheOriginalCount()
+    {
+        if (!SyntheticClient.Supported)
+        {
+            return;
+        }
+
+        using var client = WholeClient();
+
+        Patch().Apply(client.NewContext());
+
+        client.Read(TeardownAt, TeardownLoop.Length).ShouldBe(TeardownLoop);
     }
 
     // The array holds pointers, so its size is the count times four. Getting that
@@ -142,7 +159,7 @@ public sealed class PngLimitPatchTests
         Should.Throw<GameProcessException>(() => Patch().Apply(context));
 
         // The allocation is the one site present, and growing it alone is harmless: the
-        // loops still walk the original count.
+        // loop that fills it still stops at the original count.
         client.Read(AllocationAt + 1, 4).ShouldBe(BitConverter.GetBytes(TargetAllocation));
     }
 }
