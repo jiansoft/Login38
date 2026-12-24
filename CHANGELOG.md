@@ -2,6 +2,33 @@
 
 *English · [繁體中文](CHANGELOG.zh-TW.md)*
 
+## Unreleased
+
+### The game no longer crashes as it closes
+
+The launcher raises the client's limit on PNG surfaces from 1564 to 100,000. On the machine
+this was traced on, the client had already built its 1564 by the time the change landed, so
+on the way out it tried to destroy 100,000 of them and crashed at the first one that was not
+there. The loop that destroys them is now left at the original count.
+
+### PNG images past 1564 work
+
+The limit was raised where the client builds its image table, which happens before the
+launcher can reach it, and the function that looks an image up kept its own limit. An image
+past 1564 ended the game with "Png Resource Error". Those images are now built the first time
+they are asked for, up to number 99,999.
+
+### A morph table chosen by name is used
+
+A server that named a `.txt` table without also turning `transform_file` on got neither the
+table nor a warning. Naming one is now enough.
+
+### A missing morph table is said before the game starts
+
+When the server's settings ask for a morph table and the file is not in the game directory,
+or is not one this launcher accepts, the launcher window says so. It used to be a line in a
+log that is off by default, and the player found out when the game crashed in a fight.
+
 ## 1.2.0
 
 Automatic hunting no longer runs on servers that never offered it.

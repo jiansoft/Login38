@@ -85,9 +85,21 @@ public static class MorphTableFile
     }
 
     /// <summary>
+    /// Whether the operator asked for a table: by the switch, or by naming one.
+    /// </summary>
+    /// <remarks>
+    /// A name with the switch off used to load a package and silently ignore a text file.
+    /// The player then met the missing table as a crash in a fight.
+    /// </remarks>
+    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="chosen">The table the operator picked by name, if they did.</param>
+    public static bool IsRequested(bool requested, string? chosen) =>
+        requested || !string.IsNullOrWhiteSpace(chosen);
+
+    /// <summary>
     /// Whether to hook the client's morph loading at all.
     /// </summary>
-    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="requested">Whether the operator asked for one; see <see cref="IsRequested"/>.</param>
     /// <param name="source">What <see cref="Locate"/> found.</param>
     /// <remarks>
     /// A published package turns the feature on by itself. An operator who has gone to the
@@ -97,6 +109,32 @@ public static class MorphTableFile
     /// </remarks>
     public static bool ShouldHook(bool requested, MorphTableSource? source) =>
         source is { } found && (requested || found.IsPackage);
+
+    /// <summary>
+    /// The table the operator asked for and the game directory does not have, or null when
+    /// nothing is missing.
+    /// </summary>
+    /// <param name="gameDirectory">Where the client lives.</param>
+    /// <param name="executableName">The client's file name, extension and all.</param>
+    /// <param name="requested">The operator's <c>transform_file</c> setting.</param>
+    /// <param name="chosen">The table the operator picked by name, if they did.</param>
+    /// <remarks>
+    /// Naming a table counts as asking for one, whatever the switch says. A client running
+    /// without a table its server expects does not degrade: it reads past the end of its
+    /// own sprite table on the first id it does not know, which is a crash in the middle of
+    /// a fight with nothing on screen to connect it to a missing file.
+    /// </remarks>
+    /// <returns>The name without an extension, the way the operator wrote it.</returns>
+    public static string? FindMissing(
+        string gameDirectory, string executableName, bool requested, string? chosen)
+    {
+        if (!IsRequested(requested, chosen) || Locate(gameDirectory, executableName, chosen) is not null)
+        {
+            return null;
+        }
+
+        return Path.GetFileNameWithoutExtension(string.IsNullOrWhiteSpace(chosen) ? executableName : chosen.Trim());
+    }
 
     /// <summary>
     /// Reads a table and, unless asked not to, folds run cycles into it.

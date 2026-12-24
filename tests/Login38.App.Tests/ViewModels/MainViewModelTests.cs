@@ -128,6 +128,47 @@ public sealed class MainViewModelTests : IDisposable
         model.CanLaunch.ShouldBeFalse();
     }
 
+    // The window withdraws as soon as a game starts, so a missing morph table has to be on
+    // screen before then. The game can still be started: it runs, and only some fights
+    // bring it down.
+    [Fact]
+    public async Task WarnsAboutAMissingMorphTableBeforeTheGameIsStarted()
+    {
+        var directory = Directory.CreateTempSubdirectory("l38-morph-").FullName;
+
+        try
+        {
+            var servers = new[] { new ServerInfo { InUse = true, Name = "test", IpAddress = "127.0.0.1" } };
+            var settings = new ListFile
+            {
+                Aux = new AuxConfig { TransformFile = true, TransformFileName = "WhaleLocal" },
+            };
+
+            File.WriteAllText(
+                Path.Combine(directory, ServerCatalog.ServerListFileName), ListFileCodec.BuildServerList(servers));
+            File.WriteAllText(
+                Path.Combine(directory, ServerCatalog.SettingsFileName), ListFileCodec.BuildConfig(settings));
+
+            var model = Build(new StubProbe(true), directory);
+
+            await model.LoadAsync();
+
+            model.Warning.ShouldNotBeNull().ShouldContain("WhaleLocal");
+            model.Error.ShouldBeNull();
+            model.CanLaunch.ShouldBeTrue();
+
+            File.WriteAllText(Path.Combine(directory, "WhaleLocal.txt"), "1234\tcloak\n");
+
+            await model.LoadAsync();
+
+            model.Warning.ShouldBeNull();
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void RemembersDisplayChoicesAcrossRuns()
     {

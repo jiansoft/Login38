@@ -1,6 +1,8 @@
 using System.Globalization;
+using Login38.Core.Servers;
 using Login38.Interop;
 using Login38.Patching.Patches;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
 namespace Login38.Patching.Tests.Patches;
@@ -30,6 +32,33 @@ public sealed class MorphTablePatchTests
 
     [Fact]
     public void MatchesTheReferenceByteForByte() => Build().ShouldBe(Parse(Expected));
+
+    // The switch and the name are two settings, and a server that filled in only the name
+    // got neither the table nor a warning.
+    [Fact]
+    public void LoadsATextTableThatWasOnlyNamed()
+    {
+        var directory = Directory.CreateTempSubdirectory("l38-named-").FullName;
+
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "WhaleLocal.txt"), "1234\tcloak\n");
+
+            using var process = RemoteProcess.Open((uint)Environment.ProcessId);
+
+            Applies("WhaleLocal").ShouldBeTrue();
+            Applies(string.Empty).ShouldBeFalse();
+
+            bool Applies(string name) =>
+                new MorphTablePatch(NullLogger<MorphTablePatch>.Instance).ShouldApply(new GamePatchContext(
+                    process, directory, new AuxConfig { TransformFileName = name },
+                    new ServerInfo("test", "127.0.0.1", 2000)));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
 
     // The client's own header convention: the buffer starts with a marker byte and the
     // pointer it keeps is past it.
